@@ -1,0 +1,43 @@
+name: Build LatinIME APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Juntar partes e extrair
+        run: |
+          sudo apt-get update && sudo apt-get install -y p7zip-full
+          7z x "*.001" -otemp
+          if ls temp/*.zip 1> /dev/null 2>&1; then
+            unzip -q "temp/*.zip" -d fonte
+          else
+            mv temp fonte
+          fi
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Compilar APK
+        run: |
+          cd fonte/android_packages_inputmethods_LatinIME-lineage-24.0
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Salvar APK para download
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latinime-debug-apk
+          path: "**/build/outputs/apk/**/*.apk"
